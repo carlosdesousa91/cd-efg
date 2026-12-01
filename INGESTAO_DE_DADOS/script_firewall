@@ -1,0 +1,93 @@
+
+import random
+import json
+import time
+from datetime import datetime, timezone
+
+
+# Configurações
+LOGS_POR_SEGUNDO = 10
+
+FIREWALLS = ["fw-01", "fw-02", "fw-03"]
+
+PORTAS = [21, 22, 23, 25, 53, 80, 443, 445,
+          3306, 3389, 5432, 8080]
+
+IPS_RECORRENTES = [
+    "203.0.113.10",
+    "203.0.113.50",
+    "198.51.100.25",
+    "192.0.2.80",
+    "192.0.2.100"
+]
+
+
+def gerar_ip_origem():
+
+    # 30% de chance de utilizar um IP recorrente
+    if random.random() < 0.30:
+        return random.choice(IPS_RECORRENTES)
+
+    rede = random.choice([
+        "203.0.113",
+        "198.51.100",
+        "192.0.2"
+    ])
+
+    return f"{rede}.{random.randint(1, 254)}"
+
+
+def gerar_ip_destino():
+
+    return f"10.0.{random.randint(1, 5)}.{random.randint(1, 254)}"
+
+
+def gerar_log():
+
+    timestamp = datetime.now(timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
+
+    hostname = random.choice(FIREWALLS)
+
+    src_ip = gerar_ip_origem()
+    dest_ip = gerar_ip_destino()
+
+    src_port = random.randint(1024, 65535)
+    dest_port = random.choice(PORTAS)
+
+    proto = random.choice(["tcp", "udp"])
+
+    action = random.choices(
+        ["allow", "deny", "drop"],
+        weights=[70, 25, 5]
+    )[0]
+
+    message = (
+        f"timestamp={timestamp} "
+        f"hostname={hostname} "
+        f"src_ip={src_ip} "
+        f"dest_ip={dest_ip} "
+        f"src_port={src_port} "
+        f"dest_port={dest_port} "
+        f"proto={proto} "
+        f"action={action}"
+    )
+
+    return {
+        "@timestamp": timestamp,
+        "message": message
+    }
+
+
+def main():
+
+    while True:
+
+        log = gerar_log()
+        print(json.dumps(log), flush=True)
+        time.sleep(1 / LOGS_POR_SEGUNDO)
+
+
+if __name__ == "__main__":
+    main()
